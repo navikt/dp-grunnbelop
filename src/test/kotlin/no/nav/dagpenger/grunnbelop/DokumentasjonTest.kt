@@ -1,6 +1,5 @@
 package no.nav.dagpenger.grunnbelop
 
-import com.spun.util.persistence.Loader
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.shouldBe
 import no.nav.dagpenger.grunnbelop.Grunnbeløp.GjusteringsTest
@@ -8,9 +7,10 @@ import no.nav.dagpenger.grunnbelop.Regel.Grunnlag
 import no.nav.dagpenger.grunnbelop.Regel.Minsteinntekt
 import org.approvaltests.Approvals
 import org.approvaltests.core.Options
-import org.approvaltests.namer.NamerWrapper
+import org.approvaltests.namer.ApprovalNamer
 import org.intellij.lang.annotations.Language
 import org.junit.jupiter.api.Test
+import java.io.File
 import java.math.BigDecimal
 import java.nio.file.Paths
 import java.text.NumberFormat
@@ -109,12 +109,18 @@ class DokumentasjonTest {
         tittel: String,
         dokumentasjon: String,
     ) {
-        Approvals.namerCreater = Loader { NamerWrapper({ tittel }, { path }) }
-        Approvals
-            .verify(
-                dokumentasjon,
-                options,
-            )
+        val namer =
+            object : ApprovalNamer {
+                override fun getApprovedFile(extensionWithDot: String) = fil("approved", extensionWithDot)
+
+                override fun getReceivedFile(extensionWithDot: String) = fil("received", extensionWithDot)
+
+                private fun fil(
+                    type: String,
+                    extensionWithDot: String,
+                ) = File(path, "$tittel.$type.${extensionWithDot.removePrefix(".")}")
+            }
+        Approvals.verify(options.createWriter(dokumentasjon), namer, options)
     }
 
     private companion object {
